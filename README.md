@@ -7,6 +7,8 @@ USYEI Monitor is a polished offline-first Android Flutter MVP for UPSHIFT Youth 
 - Professional dashboard with attendance statistics and recent scans.
 - One-tap QR attendance scanner with camera error handling and feedback.
 - Student list with search, Active/Inactive filters, CSV import, QR codes and actions.
+- In-app User Guide in the navigation drawer, including step-by-step student registration, QR attendance, CSV student-import format, and attendance CSV export instructions.
+- CSV student import skips invalid rows and existing Student IDs instead of overwriting existing student records.
 - Student profile with attendance summary and QR code.
 - Attendance history with date selection, search, Present/Absent filters, manual toggle and CSV export.
 - Symmetrical bottom navigation with Dashboard, Students, central QR Scan, and Attendance.
