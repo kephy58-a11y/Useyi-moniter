@@ -14,6 +14,7 @@ import 'programs_screen.dart';
 import 'activities_screen.dart';
 import 'reports_screen.dart';
 import 'app_info_screen.dart';
+import 'user_guide_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -146,6 +147,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _drawerTile(Icons.info_outline_rounded, 'App Information & Share', () {
               Navigator.pop(context);
               Navigator.push(context, MaterialPageRoute(builder: (_) => const AppInfoScreen()));
+            }),
+            _drawerTile(Icons.menu_book_rounded, 'User Guide & CSV Help', () {
+              Navigator.pop(context);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const UserGuideScreen()));
             }),
             const Divider(height: 24),
             _drawerTile(Icons.lock_reset_rounded, 'Change Staff PIN', () { Navigator.pop(context); _changePin(); }),

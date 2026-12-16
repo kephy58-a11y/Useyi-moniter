@@ -35,19 +35,22 @@ class _StudentsScreenState extends State<StudentsScreen> {
     var skipped = 0;
     for (final parts in rows) {
       if (parts.isEmpty) continue;
-      final first = parts.first.trim().toLowerCase();
+      final first = parts.first.replaceFirst('\uFEFF', '').trim().toLowerCase();
       if (first == 'id' || first == 'student id') continue;
-      final id = parts.isNotEmpty ? parts[0].trim() : '';
+      final id = parts.isNotEmpty ? parts[0].replaceFirst('\uFEFF', '').trim() : '';
       final name = parts.length > 1 ? parts[1].trim() : '';
       final program = parts.length > 2 ? parts[2].trim() : '';
       final cohort = parts.length > 3 ? parts[3].trim() : '';
-      if (id.isEmpty || name.isEmpty) { skipped++; continue; }
+      if (id.isEmpty || name.isEmpty || AttendanceService.findStudent(id) != null) {
+        skipped++;
+        continue;
+      }
       await AttendanceService.saveStudent(Student(id: id, name: name, program: program, cohort: cohort));
       imported++;
     }
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Imported $imported student(s)${skipped > 0 ? ', skipped $skipped invalid row(s)' : ''}.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Imported $imported student(s)${skipped > 0 ? ', skipped $skipped invalid or duplicate row(s)' : ''}.')));
   }
 
   List<List<String>> _parseCsv(String input) {
