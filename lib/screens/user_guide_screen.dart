@@ -21,6 +21,7 @@ class UserGuideScreen extends StatelessWidget {
               'Open the Dashboard to see the student and attendance overview.',
               'Use the bottom navigation to move between Dashboard, Students, Scan and Attendance.',
               'Open the menu for Attendance Sheet, Programs, Activities & Outcomes, Reports, App Information and this User Guide.',
+              'Use the Dark theme switch in the menu to change between light mode and the dark navy appearance. Your choice is saved on this phone.',
               'Use Change Staff PIN in the menu to change the app access PIN.',
             ],
           ),
@@ -29,10 +30,11 @@ class UserGuideScreen extends StatelessWidget {
             title: '2. Register and manage students',
             steps: [
               'Open Students and tap the add-student button.',
-              'Enter the student name and a unique Student ID. Program and Cohort are optional.',
-              'Tap Add student. Select a student to open the profile, or use the QR icon to display their student QR code.',
+              'Enter the student name. A unique USYEI Student ID is generated automatically. Program and Cohort are optional.',
+              'Optionally add the student photograph, sex and date of birth. The profile photograph appears in the Students list and on the student profile.',
+              'Tap Register student. Select a student to open the profile, or use the QR icon to display their student QR code.',
               'Use the three-dot menu on a student row to edit, activate, deactivate or delete that record.',
-              'Keep each Student ID unique. The QR code identifies the student using that ID.',
+              'The app keeps existing Student IDs unchanged. New IDs are generated in the format USYEI-year-cohort-sex-sequence. The QR code identifies the student using that permanent ID.',
             ],
           ),
           _GuideSection(

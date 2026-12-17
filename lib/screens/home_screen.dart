@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 
 import '../models/student.dart';
@@ -79,8 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
           height: 76,
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppColors.border.withValues(alpha: .8))),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(top: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: .8))),
           ),
           child: Row(
             children: [
@@ -152,12 +153,27 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.pop(context);
               Navigator.push(context, MaterialPageRoute(builder: (_) => const UserGuideScreen()));
             }),
+            ValueListenableBuilder(
+              valueListenable: Hive.box('settings').listenable(keys: const ['darkMode']),
+              builder: (context, box, _) {
+                final enabled = box.get('darkMode', defaultValue: false) == true;
+                return SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+                  secondary: Icon(enabled ? Icons.dark_mode_rounded : Icons.light_mode_rounded, color: AppColors.upshiftBlue),
+                  title: const Text('Dark theme', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(enabled ? 'Dark navy appearance is on' : 'Light appearance is on'),
+                  value: enabled,
+                  activeThumbColor: AppColors.upshiftOrange,
+                  onChanged: (value) => box.put('darkMode', value),
+                );
+              },
+            ),
             const Divider(height: 24),
             _drawerTile(Icons.lock_reset_rounded, 'Change Staff PIN', () { Navigator.pop(context); _changePin(); }),
             const Spacer(),
             const Padding(
               padding: EdgeInsets.all(20),
-              child: Text('USYEI Monitor • v1.1.0\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+              child: Text('USYEI Monitor • v1.1.2\nKephy Tech', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ],
         ),
@@ -234,7 +250,7 @@ class DashboardTab extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 120),
         children: [
-          Text('Good day 👋', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.text)),
+          Text('Good day 👋', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
           const SizedBox(height: 3),
           Text('Here is today’s attendance overview.', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),

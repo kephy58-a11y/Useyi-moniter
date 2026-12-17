@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../models/student.dart';
 import '../services/attendance_service.dart';
 import '../theme/app_colors.dart';
+import 'student_profile_screen.dart';
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
@@ -55,7 +56,10 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
         final added = await AttendanceService.markPresent(student.id);
         if (added) HapticFeedback.mediumImpact(); else HapticFeedback.selectionClick();
         if (mounted) setState(() { lastStudent = student; message = added ? 'Attendance recorded' : 'Already marked present today'; });
-        await Future.delayed(const Duration(milliseconds: 1500));
+        if (mounted) {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => StudentProfileScreen(studentId: student.id)));
+        }
+        await Future.delayed(const Duration(milliseconds: 400));
       }
     } catch (_) {
       if (mounted) setState(() { lastStudent = null; message = 'Could not save attendance. Please try again.'; });

@@ -73,51 +73,109 @@ class _StudentsScreenState extends State<StudentsScreen> {
     return rows;
   }
 
+  Future<String> _pickPhoto([String current = '']) async {
+    final file = await FilePicker.pickFile(type: FileType.image);
+    if (file == null) return current;
+    final bytes = await file.readAsBytes();
+    return base64Encode(bytes);
+  }
+
+  String _makeStudentId(String cohort, String sex) {
+    final cohortDigits = RegExp(r'\d+').firstMatch(cohort)?.group(0) ?? '01';
+    final cohortCode = 'C${cohortDigits.padLeft(2, '0')}';
+    final sexCode = sex == 'F' ? 'F' : 'M';
+    var maxSequence = 0;
+    for (final student in AttendanceService.getStudents()) {
+      final match = RegExp(r'-(\d{4,})$').firstMatch(student.id);
+      if (match != null) {
+        final value = int.tryParse(match.group(1)!) ?? 0;
+        if (value > maxSequence) maxSequence = value;
+      }
+    }
+    var sequenceNumber = maxSequence + 1;
+    String candidate() => 'USYEI-${DateTime.now().year}-$cohortCode-$sexCode-${sequenceNumber.toString().padLeft(4, '0')}';
+    while (AttendanceService.findStudent(candidate()) != null) { sequenceNumber++; }
+    return candidate();
+  }
+
+  int? _calculateAge(DateTime dob) {
+    final now = DateTime.now();
+    var age = now.year - dob.year;
+    if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) age--;
+    return age;
+  }
+
   Future<void> studentDialog({Student? existing}) async {
     final isEdit = existing != null;
-    final id = TextEditingController(text: existing?.id ?? '');
     final name = TextEditingController(text: existing?.name ?? '');
     final program = TextEditingController(text: existing?.program ?? '');
     final cohort = TextEditingController(text: existing?.cohort ?? '');
+    final age = TextEditingController(text: existing?.age?.toString() ?? '');
+    String sex = existing?.sex.isNotEmpty == true ? existing!.sex : 'M';
+    DateTime? dob = DateTime.tryParse(existing?.dateOfBirth ?? '');
+    String photo = existing?.photoBase64 ?? '';
     await showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text(isEdit ? 'Edit Student' : 'Add Student'),
-        content: SingleChildScrollView(child: Column(children: [
+      builder: (dialogContext) => StatefulBuilder(builder: (context, refreshDialog) => AlertDialog(
+        title: Text(isEdit ? 'Edit Student' : 'Register Student'),
+        content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          GestureDetector(
+            onTap: () async { final picked = await _pickPhoto(photo); refreshDialog(() => photo = picked); },
+            child: Column(children: [
+              CircleAvatar(radius: 43, backgroundColor: AppColors.upshiftBlueSoft,
+                backgroundImage: photo.isEmpty ? null : MemoryImage(base64Decode(photo)),
+                child: photo.isEmpty ? const Icon(Icons.add_a_photo_rounded, size: 30, color: AppColors.upshiftBlue) : null),
+              const SizedBox(height: 6),
+              Text(photo.isEmpty ? 'Add student photograph' : 'Change photograph', style: const TextStyle(color: AppColors.upshiftBlue, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+          const SizedBox(height: 16),
           TextField(controller: name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Full name *')),
-          const SizedBox(height: 10),
-          TextField(controller: id, enabled: !isEdit, decoration: const InputDecoration(labelText: 'Student ID *')),
           const SizedBox(height: 10),
           TextField(controller: program, decoration: const InputDecoration(labelText: 'Program')),
           const SizedBox(height: 10),
-          TextField(controller: cohort, decoration: const InputDecoration(labelText: 'Cohort / Year')),
-        ])),
+          TextField(controller: cohort, decoration: const InputDecoration(labelText: 'Cohort (e.g. 3)')),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(value: sex, decoration: const InputDecoration(labelText: 'Sex'), items: const [DropdownMenuItem(value: 'M', child: Text('Male (M)')), DropdownMenuItem(value: 'F', child: Text('Female (F)'))], onChanged: (v) { if (v != null) refreshDialog(() => sex = v); }),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(onPressed: () async {
+            final picked = await showDatePicker(context: context, initialDate: dob ?? DateTime(2010), firstDate: DateTime(1900), lastDate: DateTime.now());
+            if (picked != null) refreshDialog(() { dob = picked; age.text = '${_calculateAge(picked)}'; });
+          }, icon: const Icon(Icons.cake_outlined), label: Text(dob == null ? 'Optional date of birth' : 'DOB: ${dob!.day}/${dob!.month}/${dob!.year}')),
+          const SizedBox(height: 8),
+          TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Age (optional; calculated from DOB)')),
+          const SizedBox(height: 12),
+          if (!isEdit) const Text('A unique USYEI student ID will be generated automatically when you save.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          if (isEdit) Text('Student ID: ${existing.id}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.muted)),
+        ]))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
-              final studentId = id.text.trim();
               final studentName = name.text.trim();
-              if (studentId.isEmpty || studentName.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Name and Student ID are required.')));
+              if (studentName.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Full name is required.')));
                 return;
               }
-              if (!isEdit && AttendanceService.findStudent(studentId) != null) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That Student ID already exists.')));
-                return;
-              }
-              await AttendanceService.saveStudent(Student(id: studentId, name: studentName, program: program.text.trim(), cohort: cohort.text.trim(), active: existing?.active ?? true));
+              final studentId = existing?.id ?? _makeStudentId(cohort.text.trim(), sex);
+              final parsedAge = dob != null ? _calculateAge(dob!) : int.tryParse(age.text.trim());
+              await AttendanceService.saveStudent(Student(
+                id: studentId, name: studentName, program: program.text.trim(),
+                cohort: cohort.text.trim(), active: existing?.active ?? true,
+                age: parsedAge, dateOfBirth: dob?.toIso8601String() ?? '',
+                sex: sex, photoBase64: photo,
+              ));
               if (!mounted) return;
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               setState(() {});
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEdit ? 'Student updated successfully.' : 'Student added successfully.')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEdit ? 'Student updated successfully.' : 'Student registered. ID: $studentId')));
             },
-            child: Text(isEdit ? 'Save changes' : 'Add student'),
+            child: Text(isEdit ? 'Save changes' : 'Register student'),
           ),
         ],
-      ),
+      )),
     );
-    id.dispose(); name.dispose(); program.dispose(); cohort.dispose();
+    name.dispose(); program.dispose(); cohort.dispose(); age.dispose();
   }
 
   void showQr(Student student) {
@@ -171,7 +229,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                       borderRadius: BorderRadius.circular(20),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StudentProfileScreen(studentId: s.id))).then((_) => setState(() {})),
                       child: Padding(padding: const EdgeInsets.all(13), child: Row(children: [
-                        _Avatar(name: s.name),
+                        _Avatar(name: s.name, photoBase64: s.photoBase64),
                         const SizedBox(width: 12),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
@@ -206,17 +264,18 @@ class _FilterPill extends StatelessWidget {
   final String label; final bool selected; final VoidCallback onTap;
   const _FilterPill({required this.label, required this.selected, required this.onTap});
   @override
-  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: Container(height: 38, alignment: Alignment.center, decoration: BoxDecoration(color: selected ? AppColors.upshiftBlue : Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: selected ? AppColors.upshiftBlue : AppColors.border)), child: Text(label, style: TextStyle(color: selected ? Colors.white : AppColors.muted, fontSize: 11, fontWeight: FontWeight.w800))));
+  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: Container(height: 38, alignment: Alignment.center, decoration: BoxDecoration(color: selected ? AppColors.upshiftBlue : Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: selected ? AppColors.upshiftBlue : AppColors.border)), child: Text(label, style: TextStyle(color: selected ? Colors.white : AppColors.muted, fontSize: 11, fontWeight: FontWeight.w800))));
 }
 
 class _Avatar extends StatelessWidget {
   final String name;
-  const _Avatar({required this.name});
+  final String photoBase64;
+  const _Avatar({required this.name, required this.photoBase64});
   @override
   Widget build(BuildContext context) {
     final p = name.trim().split(RegExp(r'\s+'));
     final initials = p.length > 1 ? '${p.first[0]}${p.last[0]}' : (p.isEmpty ? '?' : p.first.substring(0, 1));
-    return CircleAvatar(radius: 25, backgroundColor: AppColors.upshiftBlueSoft, foregroundColor: AppColors.upshiftBlue, child: Text(initials.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900)));
+    return CircleAvatar(radius: 25, backgroundColor: AppColors.upshiftBlueSoft, foregroundColor: AppColors.upshiftBlue, backgroundImage: photoBase64.isEmpty ? null : MemoryImage(base64Decode(photoBase64)), child: photoBase64.isEmpty ? Text(initials.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900)) : null);
   }
 }
 

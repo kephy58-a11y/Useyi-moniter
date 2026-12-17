@@ -34,7 +34,7 @@ class _LockScreenState extends State<LockScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -44,7 +44,7 @@ class _LockScreenState extends State<LockScreen> {
               child: Column(children: [
                 Container(width: 88, height: 88, padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppColors.upshiftBlueSoft, borderRadius: BorderRadius.circular(26)), child: ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset('assets/icon/app_icon.png'))),
                 const SizedBox(height: 18),
-                const Text('Welcome back', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: AppColors.text)),
+                Text('Welcome back', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 5),
                 const Text('Enter the staff PIN to open USYEI Monitor', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
                 const SizedBox(height: 24),
