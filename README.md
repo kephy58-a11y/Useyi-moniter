@@ -48,3 +48,11 @@ The Android package ID remains `com.upshift.useyi_monitor` intentionally, so an 
 ## Android launcher icon
 
 The Android launcher icon is generated from `assets/icon/app_icon.png` using `flutter_launcher_icons`. Codemagic runs `dart run flutter_launcher_icons` after `flutter pub get` and before analysis/build.
+
+
+## Version 1.1.2 updates
+- Added a persistent Dark theme switch in the main menu.
+- New student registration generates a unique USYEI student ID automatically.
+- Student registration supports an optional profile photograph, sex, date of birth and age.
+- Student photographs and profile details are stored with the local Hive student record and shown on the student list/profile.
+- Existing student IDs and attendance keys are preserved.
